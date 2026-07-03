@@ -1,0 +1,229 @@
+{
+  "name": "Slack Recipe Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "message"
+        ],
+        "channelId": {
+          "__rl": true,
+          "value": "C0BES2N4L06",
+          "mode": "list",
+          "cachedResultName": "recipe-bot"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "268c65c8-4afd-4e59-9d45-46c76bb4675f",
+      "name": "Slack Trigger",
+      "webhookId": "65dba048-716d-4aa4-b2f9-53ced06c0670",
+      "credentials": {
+        "slackApi": {
+          "id": "FYJ6dzqVXFyaQ82e",
+          "name": "Slack account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7386b9bc-89d4-4c00-b7ee-5b2e32a8f719",
+              "name": "recipe",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "2f537333-a966-407d-a5dc-46391b467f32",
+              "name": "Channel",
+              "value": "={{ $json.channel }}",
+              "type": "string"
+            },
+            {
+              "id": "a8114ff4-4d08-426a-862f-cd6ecd1ea1ea",
+              "name": "user",
+              "value": "={{ $json.user }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e2ed5d25-b7e1-4f3f-905d-d914ff3bfc76",
+      "name": "recipe"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a recipe ingredient assistant.\n\nThe user entered this recipe:\n{{ $json.recipe }}\n\nReturn ONLY the ingredients/products required.\n\nRules:\n- Use bullet points.\n- Mention approximate quantities.\n- Do not explain cooking steps.\n- Do not add extra conversation.\n- Keep the response under 15 bullet points.\n\nIf the recipe name is unclear, reply:\n\"Please enter a valid recipe name.\"",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        416,
+        0
+      ],
+      "id": "f5f1d808-0197-4a79-858c-4c52bba23450",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        208
+      ],
+      "id": "5e0a5e78-ee4b-4db9-80c9-865e561b88c0",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "tG3PRbOcYOjQcu79",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse = $json.text || \"Sorry, I could not generate the ingredient list.\";\n\nconst channel = $('recipe').first().json.channel;\n\nreturn [\n  {\n    json: {\n      channel: channel,\n      message: aiResponse.trim()\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        0
+      ],
+      "id": "c760a145-ab3e-43d4-94f6-0001ca0793ca",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "=channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BES2N4L06",
+          "mode": "list",
+          "cachedResultName": "recipe-bot"
+        },
+        "user": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "text": "={{ $json.message }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        976,
+        0
+      ],
+      "id": "2da70ac4-6b15-4c09-ab53-554106b2895d",
+      "name": "Send a message",
+      "webhookId": "0f18d7d8-b825-4766-b332-e3d918aa6ee8",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "4dGG5F2zGilQHVx0",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "recipe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "recipe": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "1bd89636-e870-4fc2-a9ec-a4863b9b3364",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "32c848e6a892c10c4ead16e4ff71bf28d12ec4c94f448f55d95067167d31dbe2"
+  },
+  "nodeGroups": [],
+  "id": "LDJeMc4WZ8EtAsXn",
+  "tags": []
+}
